@@ -33,16 +33,32 @@ class CsvParseError(Exception):
     """Raised when the point file cannot be parsed or mapped."""
 
 
+SNIFFER_WARNINGS = []
+
+
 def detect_encoding(path):
     """Try utf-8 first, fall back to Chinese encodings."""
+    failures = []
     for enc in ("utf-8-sig", "utf-8", "gbk", "gb18030"):
         try:
             with open(path, "r", encoding=enc, newline="") as fh:
                 fh.read(65536)
             return enc
-        except (UnicodeDecodeError, LookupError):
-            continue
-    raise CsvParseError("Cannot decode file as UTF-8/GBK: %s" % path)
+        except (UnicodeDecodeError, LookupError) as exc:
+            failures.append("%s (%s)" % (enc, exc))
+    raise CsvParseError("Cannot decode file as UTF-8/GBK: %s [%s]" %
+                        (path, "; ".join(failures)))
+
+
+def _fallback_delimiter(lines):
+    """Determine a delimiter by counting occurrences in the sample lines."""
+    for candidate in (",", "\t", ";"):
+        counts = [line.count(candidate) for line in lines[:20]]
+        if counts and min(counts) > 0:
+            return candidate
+    if all(re.search(r"\s{2,}", line) for line in lines[:5]):
+        return " "
+    return ","
 
 
 def detect_delimiter(sample):
@@ -52,15 +68,11 @@ def detect_delimiter(sample):
         return ","
     try:
         return csv.Sniffer().sniff(sample[:8192], delimiters=",\t; ").delimiter
-    except csv.Error:
-        pass
-    for candidate in (",", "\t", ";"):
-        counts = [line.count(candidate) for line in lines[:20]]
-        if counts and min(counts) > 0:
-            return candidate
-    if all(re.search(r"\s{2,}", line) for line in lines[:5]):
-        return " "
-    return ","
+    except csv.Error as exc:
+        # The sniffer is heuristic and may fail on small samples; record the
+        # reason and use the deterministic counting fallback instead.
+        SNIFFER_WARNINGS.append(str(exc))
+    return _fallback_delimiter(lines)
 
 
 def _clean(value):
