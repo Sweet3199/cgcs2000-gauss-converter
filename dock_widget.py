@@ -172,12 +172,17 @@ class GaussDockWidget(QDockWidget):
 
     def _refresh_layers(self):
         self.layer_combo.clear()
+        point_geometry = enum_value(QgsWkbTypes, "GeometryType", "PointGeometry")
         for layer in QgsProject.instance().mapLayers().values():
             try:
-                if layer.geometryType() == enum_value(QgsWkbTypes, "GeometryType", "PointGeometry"):
-                    self.layer_combo.addItem(layer.name(), layer.id())
-            except Exception:
-                continue
+                is_point = layer.geometryType() == point_geometry
+            except Exception as exc:
+                # Some providers do not expose geometryType(); log and skip
+                # that layer explicitly instead of silently continuing.
+                self._log("Skipping layer '%s': %s" % (layer.name(), exc))
+                is_point = False
+            if is_point:
+                self.layer_combo.addItem(layer.name(), layer.id())
         if self.layer_combo.count() == 0:
             self.layer_combo.addItem("(no point layer found)", "")
 
