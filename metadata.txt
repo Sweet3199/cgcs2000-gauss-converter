@@ -1,0 +1,19 @@
+[general]
+name=CGCS2000 Gauss Converter
+description=CGCS2000 Gauss-Kruger forward/inverse conversion with auto zone detection and RTK validation
+about=Detailed description: supports 3-degree and 6-degree zone auto-detection, batch CSV/RTK point import, vector point layer batch conversion, round-trip residual statistics and CSV report export. Designed for Chinese surveying students and RTK field workers.
+version=1.0.0
+qgisMinimumVersion=3.28
+qgisMaximumVersion=3.99
+author=杜冰冰
+email=1940596733@qq.com
+repository=https://github.com/Sweet3199/cgcs2000-gauss-converter
+tracker=https://github.com/Sweet3199/cgcs2000-gauss-converter/issues
+homepage=https://github.com/Sweet3199/cgcs2000-gauss-converter
+tags=surveying,cgcs2000,gauss,coordinate,rtk,projection
+category=Plugins
+icon=icon.png
+license=MIT
+experimental=False
+deprecated=False
+changelog=1.0.0: initial release with forward/inverse conversion, CSV batch mode, vector layer conversion, Processing algorithms and residual reports.
